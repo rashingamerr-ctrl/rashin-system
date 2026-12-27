@@ -1,0 +1,59 @@
+
+name: Build RASHIN Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract project
+        run: |
+          unzip rashin-system-android-starter.zip -d project
+
+      - name: Install dependencies
+        working-directory: project
+        run: npm install
+
+      - name: Build web app
+        working-directory: project
+        run: npm run build
+
+      - name: Add Android platform
+        working-directory: project
+        run: npx cap add android
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build APK
+        working-directory: project
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RASHIN-Android-APK
+          path: project/android/app/build/outputs/apk/debug/app-debug.apk
